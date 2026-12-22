@@ -1,0 +1,90 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SALVO OS</title>
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SALVO OS"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--b:#000;--s:#111216;--l:#26282f;--t:#f5f5f7;--m:#9a9ca5;--a:#2f7bff}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--b);color:var(--t);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 90px);max-width:600px;margin:auto}
+h1{font-size:32px;letter-spacing:-.02em}h2{font-size:20px;margin:26px 0 8px}p,small{color:var(--m)}small{font-size:13px;display:block}
+.c{background:var(--s);border-radius:14px;padding:4px 14px}.r{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--l)}.r:last-child{border:0}.g{flex:1;min-width:0;overflow-wrap:anywhere}
+input,select,button{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--l);border-radius:10px;min-height:44px;padding:8px 12px;max-width:100%}
+.c input,.c select{background:var(--b)}.r>input[type=text]{flex:1;min-width:0}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:28px;height:28px;min-height:0;border-radius:50%;padding:0;border:2px solid var(--m);flex:none}
+input[type=checkbox]:checked{background:var(--a) radial-gradient(circle,#fff 25%,transparent 30%);border-color:var(--a)}
+button{font-weight:600}.p{background:var(--a);border-color:var(--a)}.x{background:none;border:0;color:var(--m);min-width:44px}
+.q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+form{display:grid;gap:8px;margin-top:10px}
+.bar{height:6px;background:var(--l);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--a)}
+.next{border-left:4px solid var(--a);padding:6px 0 6px 14px;margin:18px 0}.next b{font-size:22px;display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid var(--l);display:flex;padding:6px 4px env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--m);font-size:11px;padding:4px 0}nav button[aria-current]{color:var(--a)}
+svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body><main id="v"></main><nav id="n"></nav>
+<script>
+const K='salvo-os-v1',SUB=['Biologia','Chimica','Fisica','Matematica','Logica'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fresh=()=>({v:1,habits:['Allenamento a casa','Studio per Medicina','Instagram entro il limite','Studio senza telefono'].map((t,i)=>({id:'h'+i,t})),tasks:[],topics:{},days:{},sub:'Biologia'});
+const valid=o=>o&&o.v===1&&Array.isArray(o.habits)&&Array.isArray(o.tasks)&&o.days&&o.topics&&Object.values(o.days).every(d=>Array.isArray(d.goals)&&d.goals.length===3&&d.habits&&Array.isArray(d.logs));
+let S=fresh(),tab=0,broken=false,last=key();
+try{const r=localStorage.getItem(K);if(r){const o=JSON.parse(r);if(valid(o))S=o;else broken=true}}catch(e){broken=true}
+const blank=()=>({goals:[0,1,2].map(()=>({t:'',d:false})),habits:{},logs:[]});
+const day=()=>S.days[key()]||(S.days[key()]=blank());
+function save(){if(broken)return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Salvataggio non riuscito. Esporta un backup.')}}
+const week=()=>[...Array(7)].map((_,i)=>{const d=new Date();d.setHours(12);d.setDate(d.getDate()-6+i);return[d,S.days[key(d)]]});
+const mins=(d,s)=>d?d.logs.filter(l=>!s||l.s===s).reduce((a,l)=>a+l.m,0):0;
+const wk=s=>week().reduce((a,[,d])=>a+mins(d,s),0);
+const pct=d=>{const g=d?d.goals.filter(g=>g.t.trim()):[];return g.length?Math.round(g.filter(x=>x.d).length/g.length*100):null};
+const left=s=>Math.round((Date.parse(s)-Date.parse(key()))/864e5);
+const when=n=>n<0?`Scaduto da ${-n} g`:n===0?'Oggi':n===1?'Domani':`Tra ${n} giorni`;
+const open=()=>S.tasks.filter(t=>!t.d).sort((a,b)=>a.date.localeCompare(b.date));
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+function next(){const d=day(),u=open().find(t=>left(t.date)<=2);
+if(u)return[u.title,`${u.type}: ${when(left(u.date))}`,1];
+const g=d.goals.find(g=>g.t.trim()&&!g.d);if(g)return[g.t,'Obiettivo di oggi',0];
+if(!d.goals.some(g=>g.t.trim()))return['Scegli i tuoi obiettivi','Scrivine fino a tre qui sotto',0];
+if(!mins(d)){const s=[...SUB].sort((a,b)=>wk(a)-wk(b))[0];return['25 minuti di '+s,'La materia meno studiata negli ultimi 7 giorni',3]}
+const h=S.habits.find(h=>!d.habits[h.id]);if(h)return[h.t,'Abitudine da completare',0];
+return['Giornata completata','Puoi riposare',4]}
+const habits=()=>`<h2>Abitudini</h2><div class="c">${S.habits.map(h=>`<div class="r"><input type="checkbox" data-h="${esc(h.id)}" aria-label="${esc(h.t)}" ${day().habits[h.id]?'checked':''}><span class="g">${esc(h.t)}</span><button class="x" data-a="delh" data-id="${esc(h.id)}" aria-label="Elimina">✕</button></div>`).join('')}</div><form id="fh"><input name="t" placeholder="Nuova abitudine" required maxlength="60"><button>Aggiungi abitudine</button></form>`;
+const task=t=>`<div class="r"><input type="checkbox" data-t="${esc(t.id)}" aria-label="Completato" ${t.d?'checked':''}><span class="g">${esc(t.title)}<small>${esc(t.type)}, ${esc(t.date.split('-').reverse().join('/'))}${t.d?'':', '+when(left(t.date))}</small></span><button class="x" data-a="delt" data-id="${esc(t.id)}" aria-label="Elimina">✕</button></div>`;
+const views=[()=>{const d=day(),n=next(),p=pct(d);return`<h1>SALVO OS</h1><p>${new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</p>
+<div class="next" data-a="go" data-id="${n[2]}"><small>Prossima attività</small><b>${esc(n[0])}</b><small>${esc(n[1])}</small></div>
+<h2>Tre priorità</h2><div class="c">${d.goals.map((g,i)=>`<div class="r"><input type="checkbox" data-g="${i}" aria-label="Fatto" ${g.d?'checked':''} ${g.t.trim()?'':'disabled'}><input type="text" data-gt="${i}" value="${esc(g.t)}" placeholder="Obiettivo ${i+1}" maxlength="100"></div>`).join('')}</div>
+<small>${p===null?'Nessun obiettivo inserito':p+'% completato'}</small>${bar(p||0)}${habits()}`},
+()=>{const o=open(),f=S.tasks.filter(t=>t.d);return`<h1>Liceo</h1><h2>In arrivo</h2><div class="c">${o.map(task).join('')||'<div class="r"><p>Nessuna scadenza. Aggiungila qui sotto.</p></div>'}</div>
+<form id="ft"><select name="type"><option>Verifica</option><option>Interrogazione</option><option>Compito</option></select><input name="title" placeholder="Materia e argomento" required maxlength="100"><input name="date" type="date" aria-label="Data" required><button class="p">Aggiungi scadenza</button></form>${f.length?`<h2>Completati</h2><div class="c">${f.map(task).join('')}</div>`:''}`},
+()=>{const tot=wk();return`<h1>Medicina</h1><p>Ultimi 7 giorni: ${tot} minuti. La barra indica la quota di ogni materia.</p><div class="c">${SUB.map(s=>`<div class="r"><div class="g">${s}<small>${wk(s)} min</small>${bar(tot?wk(s)/tot*100:0)}<input type="text" data-top="${s}" value="${esc(S.topics[s]||'')}" placeholder="Prossimo argomento" style="width:100%;margin-top:8px"></div><button data-a="study" data-id="${s}">Studia</button></div>`).join('')}</div>`},
+()=>{const d=day();return`<h1>Focus</h1><p>Oggi: ${mins(d)} minuti</p><h2>Materia</h2><select id="sub" style="width:100%">${[...SUB,'Scuola'].map(s=>`<option ${s===S.sub?'selected':''}>${s}</option>`).join('')}</select>
+<p style="margin-top:16px">Tocca per registrare i minuti già studiati.</p><div class="q">${[5,15,25,45].map(m=>`<button class="p" data-a="add" data-id="${m}">+${m}</button>`).join('')}</div>
+<form id="fm"><input name="m" type="number" inputmode="numeric" min="1" max="600" placeholder="Altri minuti" required><button>Registra</button></form>
+<h2>Registrazioni di oggi</h2><div class="c">${d.logs.map((l,i)=>`<div class="r"><span class="g">${esc(l.s)}</span>${+l.m} min<button class="x" data-a="dell" data-id="${i}" aria-label="Elimina">✕</button></div>`).reverse().join('')||'<div class="r"><p>Ancora nessuna.</p></div>'}</div>`},
+()=>`<h1>Progressi</h1><h2>Ultimi 7 giorni</h2><div class="c">${week().reverse().map(([x,d])=>{const p=pct(d),h=d?S.habits.filter(h=>d.habits[h.id]).length:0;return`<div class="r"><div class="g">${x.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}<small>${d?`Obiettivi ${p===null?'non inseriti':p+'%'}, ${mins(d)} min, ${h} abitudini`:'Nessun dato'}</small>${bar(p||0)}</div></div>`}).join('')}</div>
+<h2>Backup</h2><p>Esportalo ogni settimana e salvalo in File.</p><form><button type="button" class="p" data-a="exp">Esporta dati</button><label>Importa un backup<input type="file" id="imp" accept=".json,application/json" style="width:100%"></label></form>`];
+const ICON=['<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>','<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/>','<path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="5"/>','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>','<path d="M5 20v-7M12 20V4M19 20v-11"/>'];
+function render(){$('#v').innerHTML=(broken?'<p>I dati salvati non sono leggibili e non verranno sovrascritti. Importa un backup da Progressi.</p>':'')+views[tab]();
+$('#n').innerHTML=['Oggi','Liceo','Medicina','Focus','Progressi'].map((n,i)=>`<button data-a="go" data-id="${i}" ${i===tab?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[i]}</svg>${n}</button>`).join('')}
+const done=()=>{save();render()};
+const addMin=m=>{m=Math.round(+m);if(m>0&&m<=600){day().logs.push({s:S.sub,m});done()}};
+async function exp(){const f=new File([JSON.stringify(S)],`salvo-os-${key()}.json`,{type:'application/json'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id}=b.dataset;
+if(a==='go'){tab=+id;render();scrollTo(0,0)}else if(a==='add')addMin(id);else if(a==='study'){S.sub=id;tab=3;done();scrollTo(0,0)}else if(a==='exp')exp();
+else if(confirm('Eliminare?')){if(a==='delt')S.tasks=S.tasks.filter(t=>t.id!==id);if(a==='delh')S.habits=S.habits.filter(h=>h.id!==id);if(a==='dell')day().logs.splice(+id,1);done()}});
+document.addEventListener('change',e=>{const t=e.target,x=t.dataset;
+if(x.gt!==undefined){const g=day().goals[x.gt];g.t=t.value;if(!t.value.trim())g.d=false;save();setTimeout(()=>{if(document.activeElement.type!=='text')render()},50)}
+else if(x.g!==undefined){day().goals[x.g].d=t.checked;done()}else if(x.h){day().habits[x.h]=t.checked;done()}
+else if(x.t){S.tasks.find(k=>k.id===x.t).d=t.checked;done()}else if(x.top){S.topics[x.top]=t.value;save()}
+else if(t.id==='sub'){S.sub=t.value;save()}
+else if(t.id==='imp'&&t.files[0])t.files[0].text().then(r=>{const o=JSON.parse(r);if(!valid(o))throw 0;if(confirm('Sostituire tutti i dati con il backup?')){S=o;broken=false;done()}}).catch(()=>alert('File di backup non valido.'))});
+document.addEventListener('submit',e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),id='i'+Date.now();
+if(e.target.id==='fh'){S.habits.push({id,t:f.t});done()}if(e.target.id==='ft'){S.tasks.push({id,...f,d:false});done()}if(e.target.id==='fm')addMin(f.m)});
+const tick=()=>{if(key()!==last){last=key();render()}};setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script></body></html>
